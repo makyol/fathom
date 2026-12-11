@@ -27,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let probe = CommandLine.arguments.contains("--dump")
             || CommandLine.arguments.contains("--verify-zip")
             || CommandLine.arguments.contains("--check-update")
+            || CommandLine.arguments.contains("--label-sizes")
         if !others.isEmpty && !probe {
             NSApp.terminate(nil)
             return
@@ -34,6 +35,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         if UserDefaults.standard.bool(forKey: Pref.dock) {
             NSApp.setActivationPolicy(.regular)
+        }
+
+        if CommandLine.arguments.contains("--label-sizes") {
+            let ok = MenuBarBadge.sampleWidthsMatch()
+            print(ok ? "label-sizes match" : "label-sizes differ")
+            exit(ok ? 0 : 1)
         }
 
         if CommandLine.arguments.contains("--dump") {

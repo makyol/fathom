@@ -11,15 +11,24 @@ struct MenuBarLabel: View {
     }
 
     var body: some View {
-        HStack(spacing: 4) {
-            Image(nsImage: MenuBarIcon.image)
-            if display != .icon, model.networkReady || model.cpuUsage != nil {
-                Text(labelText)
-                    .font(.system(size: 12, weight: .medium, design: .monospaced))
-                    .monospacedDigit()
-            }
-        }
-        .accessibilityLabel(accessibilityText)
+        let badge = MenuBarBadge.image(mode: display, cpu: cpuText, down: downText, up: upText)
+        Image(nsImage: badge)
+            .frame(width: badge.size.width, height: badge.size.height)
+            .fixedSize()
+            .transaction { $0.animation = nil }
+            .accessibilityLabel(accessibilityText)
+    }
+
+    private var cpuText: String {
+        model.cpuUsage.map(Format.percentMenu) ?? "  —%"
+    }
+
+    private var downText: String {
+        model.networkReady ? Format.rateCompact(model.downRate) : "  —"
+    }
+
+    private var upText: String {
+        model.networkReady ? Format.rateCompact(model.upRate) : "  —"
     }
 
     private var labelText: String {
@@ -27,14 +36,11 @@ struct MenuBarLabel: View {
         case .icon:
             return ""
         case .cpu:
-            return model.cpuUsage.map(Format.percentMenu) ?? "  —%"
+            return cpuText
         case .network:
-            guard model.networkReady else { return "" }
-            return "↓\(Format.rateCompact(model.downRate)) ↑\(Format.rateCompact(model.upRate))"
+            return "↓\(downText) ↑\(upText)"
         case .compact:
-            let cpu = model.cpuUsage.map(Format.percentMenu) ?? "  —%"
-            guard model.networkReady else { return cpu }
-            return "\(cpu) ↓\(Format.rateCompact(model.downRate))"
+            return "\(cpuText) ↓\(downText)"
         }
     }
 
