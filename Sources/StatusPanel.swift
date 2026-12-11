@@ -91,6 +91,9 @@ struct StatusPanel: View {
         HStack(alignment: .firstTextBaseline) {
             Text("Fathom")
                 .font(.system(size: 13, weight: .semibold))
+            Text(appVersion)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(.secondary)
             Spacer()
             HStack(spacing: 5) {
                 Circle()
@@ -103,7 +106,11 @@ struct StatusPanel: View {
         }
         .padding(.bottom, 10)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Fathom, \(model.statusWord)")
+        .accessibilityLabel("Fathom \(appVersion), \(model.statusWord)")
+    }
+
+    private var appVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
     }
 
     private var cpuSection: some View {

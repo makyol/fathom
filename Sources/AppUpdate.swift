@@ -215,27 +215,58 @@ final class AppUpdate {
     }
 
     nonisolated private static func launchReplacer(staged: URL, destination: URL) -> Bool {
-        let script = FileManager.default.temporaryDirectory.appendingPathComponent("fathom-replace-\(UUID().uuidString).zsh")
-        let body = """
-        trap '' HUP
-        while kill -0 \"$1\" 2>/dev/null; do sleep 0.2; done
-        sleep 0.3
-        rm -rf -- \"$3.new\" \"$3.old\"
-        ditto \"$2\" \"$3.new\"
-        mv \"$3\" \"$3.old\"
-        mv \"$3.new\" \"$3\"
-        rm -rf -- \"$3.old\"
-        xattr -dr com.apple.quarantine \"$3\" || true
-        open \"$3\"
-        """
-        try? body.write(to: script, atomically: true, encoding: .utf8)
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/bin/zsh")
-        process.arguments = [script.path, String(ProcessInfo.processInfo.processIdentifier), staged.path, destination.path]
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
+        let label = "com.mehmetaliakyol.Fathom.update"
+        let support = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/Fathom", isDirectory: true)
+        let agents = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/LaunchAgents", isDirectory: true)
+        let script = support.appendingPathComponent("replace.zsh")
+        let plistURL = agents.appendingPathComponent("\(label).plist")
+        // A child of this app dies when the app quits. launchd is not a child, so it can finish the swap.
+        let body = #"""
+        set -u
+        log="$HOME/Library/Logs/Fathom-update.log"
+        mkdir -p "$HOME/Library/Logs"
+        echo "start $(date)" >> "$log"
+        while kill -0 "$1" 2>/dev/null; do sleep 0.2; done
+        sleep 0.4
+        if [ ! -d "$2" ]; then
+          echo "missing staged app $2" >> "$log"
+          exit 1
+        fi
+        rm -rf -- "$3.new" "$3.old"
+        ditto "$2" "$3.new"
+        mv "$3" "$3.old"
+        mv "$3.new" "$3"
+        rm -rf -- "$3.old"
+        xattr -dr com.apple.quarantine "$3" || true
+        echo "replaced $3" >> "$log"
+        open "$3"
+        uid=$(id -u)
+        launchctl bootout "gui/${uid}/com.mehmetaliakyol.Fathom.update" || true
+        rm -f "$HOME/Library/LaunchAgents/com.mehmetaliakyol.Fathom.update.plist"
+        echo "done $(date)" >> "$log"
+        """#
         do {
-            try process.run()
+            try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(at: agents, withIntermediateDirectories: true)
+            try body.write(to: script, atomically: true, encoding: .utf8)
+            let plist: [String: Any] = [
+                "Label": label,
+                "ProgramArguments": [
+                    "/bin/zsh",
+                    script.path,
+                    String(ProcessInfo.processInfo.processIdentifier),
+                    staged.path,
+                    destination.path,
+                ],
+                "RunAtLoad": true,
+            ]
+            let data = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+            try data.write(to: plistURL)
+            let uid = getuid()
+            _ = try? run("/bin/launchctl", ["bootout", "gui/\(uid)/\(label)"])
+            try run("/bin/launchctl", ["bootstrap", "gui/\(uid)", plistURL.path])
             return true
         } catch {
             return false

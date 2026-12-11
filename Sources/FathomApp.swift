@@ -40,6 +40,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if CommandLine.arguments.contains("--label-sizes") {
             let ok = MenuBarBadge.sampleWidthsMatch()
             print(ok ? "label-sizes match" : "label-sizes differ")
+            if let path = ProcessInfo.processInfo.environment["FATHOM_LABEL_PREVIEW"] {
+                MenuBarBadge.exportPreview(to: URL(fileURLWithPath: path))
+                print("preview \(path)")
+            }
             exit(ok ? 0 : 1)
         }
 

@@ -64,6 +64,12 @@ struct SettingsView: View {
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var launchNote: String?
 
+    private var appVersion: String {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+        return build.isEmpty ? version : "\(version) (\(build))"
+    }
+
     var body: some View {
         Form {
             Section("Menu bar") {
@@ -132,7 +138,7 @@ struct SettingsView: View {
             }
             Section {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Fathom reads counters macOS already keeps on this Mac. It does not collect or store them. The only network request is a version check against this project's GitHub releases.")
+                    Text("Version \(appVersion). Fathom reads counters macOS already keeps on this Mac. It does not collect or store them. The only network request is a version check against this project's GitHub releases.")
                     Text("This copy is not sandboxed, so it can keep reading those system counters directly. That also means it cannot be submitted to the Mac App Store.")
                 }
                 .font(.callout)

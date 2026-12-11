@@ -2,13 +2,13 @@
 
 CPU, memory, free disk, and network speed, in the menu bar next to the clock. Apple silicon, macOS 14 or later.
 
-**[Download fathom 1.4](https://github.com/makyol/fathom/releases/download/v1.4.0/Fathom-1.4.zip)**
+**[Download fathom 1.5](https://github.com/makyol/fathom/releases/download/v1.5.0/Fathom-1.5.zip)**
 
 Unzip it, move Fathom to Applications, and open it. The gauge shows up beside the clock. The zip is signed with a Developer ID and notarized by Apple, so Gatekeeper does not call it damaged.
 
 This is the last copy you install by hand. After that, fathom checks GitHub and replaces itself when a newer signed release is up. Settings has a switch if you would rather click Update yourself.
 
-SHA-256: `cf1446ca18da0d3d57baf0e4f5c1fdcb55a90bb06924d15936cdaf8c7bfef088`
+SHA-256: `789d6eb89fbd6a61bb6a1c12e349fb4768e35f02ed861f4a8bea987427874945`
 
 [All releases](https://github.com/makyol/fathom/releases/latest)
 
@@ -16,7 +16,7 @@ SHA-256: `cf1446ca18da0d3d57baf0e4f5c1fdcb55a90bb06924d15936cdaf8c7bfef088`
 
 CPU and memory. Disk space that is free right now, the same figure `diskutil` reports for the container, not the larger number Finder shows when it includes caches macOS might delete later. Download and upload are Wi-Fi plus Ethernet. VPN is listed on its own. Those packets are already on the physical interface, and adding the tunnel again would show twice the speed you are getting.
 
-The menu bar label keeps a fixed width. When usage goes from 9% to 100%, or a rate goes from 9K to 100K, the clock does not get shoved sideways.
+The menu bar label keeps a fixed width and uses the same type as the clock. Download and upload arrows are part of that text, not separate icons. When a number goes from 9K to 100K, the clock does not get shoved sideways. The open panel shows the running version.
 
 ## What it does not do to the Mac
 
