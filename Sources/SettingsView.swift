@@ -1,0 +1,138 @@
+import AppKit
+import ServiceManagement
+import SwiftUI
+
+struct MenuBarLabel: View {
+    @Environment(StatusModel.self) private var model
+    @AppStorage(Pref.display) private var displayRaw = MenuBarDisplay.network.rawValue
+
+    private var display: MenuBarDisplay {
+        MenuBarDisplay(rawValue: displayRaw) ?? .network
+    }
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(nsImage: MenuBarIcon.image)
+            if display != .icon, model.networkReady || model.cpuUsage != nil {
+                Text(labelText)
+                    .font(.system(size: 12, weight: .medium))
+                    .monospacedDigit()
+            }
+        }
+        .accessibilityLabel(accessibilityText)
+    }
+
+    private var labelText: String {
+        switch display {
+        case .icon:
+            return ""
+        case .cpu:
+            return model.cpuUsage.map(Format.percent) ?? "—"
+        case .network:
+            guard model.networkReady else { return "" }
+            return "↓\(Format.rateCompact(model.downRate)) ↑\(Format.rateCompact(model.upRate))"
+        case .compact:
+            let cpu = model.cpuUsage.map(Format.percent) ?? "—"
+            guard model.networkReady else { return cpu }
+            return "\(cpu) ↓\(Format.rateCompact(model.downRate))"
+        }
+    }
+
+    private var accessibilityText: String {
+        let cpu = model.cpuUsage.map { "CPU \(Format.percent($0))" } ?? "CPU measuring"
+        let net = model.networkReady
+            ? "download \(Format.rate(model.downRate)), upload \(Format.rate(model.upRate))"
+            : "network measuring"
+        return "Fathom, \(cpu), \(net)"
+    }
+}
+
+struct SettingsView: View {
+    @Environment(StatusModel.self) private var model
+    @AppStorage(Pref.display) private var displayRaw = MenuBarDisplay.network.rawValue
+    @AppStorage(Pref.refresh) private var refreshSeconds = 1
+    @AppStorage(Pref.dock) private var showDock = false
+    @AppStorage(Pref.localLinks) private var includeLocalLinks = false
+    @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
+    @State private var launchNote: String?
+
+    var body: some View {
+        Form {
+            Section("Menu bar") {
+                Picker("Show", selection: $displayRaw) {
+                    ForEach(MenuBarDisplay.allCases) { mode in
+                        Text(mode.title).tag(mode.rawValue)
+                    }
+                }
+                .pickerStyle(.radioGroup)
+            }
+            Section("Updates") {
+                Picker("Refresh", selection: $refreshSeconds) {
+                    Text("Every second").tag(1)
+                    Text("Every 2 seconds").tag(2)
+                    Text("Every 5 seconds").tag(5)
+                }
+                .pickerStyle(.radioGroup)
+                .onChange(of: refreshSeconds) { _, _ in
+                    model.restartTimer()
+                }
+            }
+            Section("General") {
+                Toggle("Open at login", isOn: $launchAtLogin)
+                    .onChange(of: launchAtLogin) { _, enabled in
+                        applyLaunch(enabled)
+                    }
+                if let launchNote {
+                    Text(launchNote)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text("Keep Fathom in the Applications folder if you turn this on.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+                Toggle("Show in Dock", isOn: $showDock)
+                    .onChange(of: showDock) { _, enabled in
+                        NSApp.setActivationPolicy(enabled ? .regular : .accessory)
+                    }
+                Toggle("Include AirDrop and local links", isOn: $includeLocalLinks)
+                    .onChange(of: includeLocalLinks) { _, enabled in
+                        model.includeLocalLinks = enabled
+                    }
+            }
+            Section {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Fathom reads counters macOS already keeps on this Mac. It does not collect, store, or send them anywhere.")
+                    Text("This copy is not sandboxed, so it can keep reading those system counters directly. That also means it cannot be submitted to the Mac App Store.")
+                }
+                .font(.callout)
+                .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 460)
+        .padding(.top, 8)
+        .onAppear {
+            launchAtLogin = SMAppService.mainApp.status == .enabled
+            if SMAppService.mainApp.status == .requiresApproval {
+                launchNote = "Allow Fathom in System Settings → General → Login Items."
+            }
+        }
+    }
+
+    private func applyLaunch(_ enabled: Bool) {
+        do {
+            if enabled {
+                if SMAppService.mainApp.status != .enabled {
+                    try SMAppService.mainApp.register()
+                }
+            } else if SMAppService.mainApp.status == .enabled {
+                try SMAppService.mainApp.unregister()
+            }
+            launchNote = nil
+        } catch {
+            launchAtLogin = SMAppService.mainApp.status == .enabled
+            launchNote = "\(error.localizedDescription) Move Fathom into Applications and try again."
+        }
+    }
+}
