@@ -2,13 +2,13 @@
 
 CPU, memory, free disk, and network speed, in the menu bar next to the clock. Apple silicon, macOS 14 or later.
 
-**[Download fathom 1.3](https://github.com/makyol/fathom/releases/download/v1.3.0/Fathom-1.3.zip)**
+**[Download fathom 1.4](https://github.com/makyol/fathom/releases/download/v1.4.0/Fathom-1.4.zip)**
 
 Unzip it, move Fathom to Applications, and open it. The gauge shows up beside the clock. The zip is signed with a Developer ID and notarized by Apple, so Gatekeeper does not call it damaged.
 
 This is the last copy you install by hand. After that, fathom checks GitHub and replaces itself when a newer signed release is up. Settings has a switch if you would rather click Update yourself.
 
-SHA-256: `2887a51aabccf51ed5975b3eb07e236ac308c4b9456e4348de1d91e020e3cc6f`
+SHA-256: `cf1446ca18da0d3d57baf0e4f5c1fdcb55a90bb06924d15936cdaf8c7bfef088`
 
 [All releases](https://github.com/makyol/fathom/releases/latest)
 
@@ -20,7 +20,7 @@ The menu bar label keeps a fixed width. When usage goes from 9% to 100%, or a ra
 
 ## What it does not do to the Mac
 
-Reading every mounted disk on the menu bar thread, every second, is how a monitor freezes and how a sleeping drive or a network share gets woken. fathom 1.3 does not do that. CPU, memory, and the network refresh on the interval you pick: 1, 2, or 5 seconds. Disk space is read on a background queue, about every 30 seconds.
+Reading every mounted disk on the menu bar thread, every second, is how a monitor freezes and how a sleeping drive or a network share gets woken. fathom does not do that. CPU, memory, and the network refresh on the interval you pick: 1, 2, or 5 seconds. Disk space is read on a background queue, about every 30 seconds.
 
 The network number is the live byte counter. On these Macs the usual `netstat` download column can sit at zero during a real transfer, so fathom does not use it. It asks the interfaces that are up. It does not scan 128 empty slots twice a second, and it does not rebuild the network-configuration store on every tick.
 
