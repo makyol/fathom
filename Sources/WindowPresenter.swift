@@ -17,6 +17,7 @@ final class WindowPresenter {
         }
         let root = StatusPanel()
             .environment(StatusModel.shared)
+            .environment(AppUpdate.shared)
             .padding(10)
             .frame(width: 324)
         let host = NSHostingController(rootView: root)
@@ -38,16 +39,17 @@ final class WindowPresenter {
         }
         let root = SettingsView()
             .environment(StatusModel.shared)
-            .frame(width: 480, height: 520)
+            .environment(AppUpdate.shared)
+            .frame(width: 480, height: 640)
         let host = NSHostingController(rootView: root)
-        host.view.frame = NSRect(x: 0, y: 0, width: 480, height: 520)
+        host.view.frame = NSRect(x: 0, y: 0, width: 480, height: 640)
         let window = NSWindow(contentViewController: host)
         window.title = "Fathom Settings"
         window.styleMask = [.titled, .closable, .miniaturizable]
         window.isReleasedWhenClosed = false
-        window.setContentSize(NSSize(width: 480, height: 520))
+        window.setContentSize(NSSize(width: 480, height: 640))
         window.center()
-        window.setFrameAutosaveName("FathomSettings")
+        window.setFrameAutosaveName("FathomSettings2")
         window.makeKeyAndOrderFront(nil)
         settingsWindow = window
     }

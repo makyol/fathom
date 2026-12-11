@@ -7,6 +7,8 @@ enum Pref {
     static let dock = "showDockIcon"
     static let localLinks = "includeLocalLinks"
     static let didShowIntro = "didShowIntro"
+    static let autoUpdate = "installUpdatesAutomatically"
+    static let lastUpdateCheck = "lastUpdateCheck"
 }
 
 enum MenuBarDisplay: String, CaseIterable, Identifiable {
@@ -71,6 +73,7 @@ final class StatusModel {
             Pref.refresh: 1,
             Pref.dock: false,
             Pref.localLinks: false,
+            Pref.autoUpdate: true,
         ])
     }
 

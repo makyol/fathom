@@ -9,9 +9,11 @@ struct FathomApp: App {
         MenuBarExtra {
             StatusPanel()
                 .environment(StatusModel.shared)
+                .environment(AppUpdate.shared)
         } label: {
             MenuBarLabel()
                 .environment(StatusModel.shared)
+                .environment(AppUpdate.shared)
         }
         .menuBarExtraStyle(.window)
     }
@@ -22,7 +24,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let bundleID = Bundle.main.bundleIdentifier ?? "com.mehmetaliakyol.Fathom"
         let others = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
             .filter { $0 != .current }
-        if !others.isEmpty && !CommandLine.arguments.contains("--dump") {
+        let probe = CommandLine.arguments.contains("--dump")
+            || CommandLine.arguments.contains("--verify-zip")
+            || CommandLine.arguments.contains("--check-update")
+        if !others.isEmpty && !probe {
             NSApp.terminate(nil)
             return
         }
@@ -43,7 +48,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 
+        if let flag = CommandLine.arguments.firstIndex(of: "--verify-zip"),
+           CommandLine.arguments.indices.contains(flag + 1) {
+            let url = URL(fileURLWithPath: CommandLine.arguments[flag + 1])
+            Task.detached {
+                do {
+                    let staged = try AppUpdate.verifyZip(at: url)
+                    print("verified \(staged)")
+                } catch {
+                    fputs("\(error.localizedDescription)\n", stderr)
+                    exit(1)
+                }
+                exit(0)
+            }
+            return
+        }
+
+        if CommandLine.arguments.contains("--check-update") {
+            Task { @MainActor in
+                await AppUpdate.shared.check(installIfAutomatic: false)
+                print("local \(AppUpdate.localVersion)")
+                print(AppUpdate.shared.settingsNote)
+                fflush(stdout)
+                NSApp.terminate(nil)
+            }
+            return
+        }
+
         StatusModel.shared.start()
+        Task { await AppUpdate.shared.checkIfDue() }
         let show = ProcessInfo.processInfo.environment["FATHOM_SHOW"] == "1"
         let firstLaunch = !UserDefaults.standard.bool(forKey: Pref.didShowIntro)
         if show || firstLaunch {

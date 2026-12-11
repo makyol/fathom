@@ -58,6 +58,7 @@ struct Meter: View {
 
 struct StatusPanel: View {
     @Environment(StatusModel.self) private var model
+    @Environment(AppUpdate.self) private var update
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -220,11 +221,31 @@ struct StatusPanel: View {
     }
 
     private var footer: some View {
-        HStack(spacing: 4) {
-            QuietButton(title: "Settings…", shortcut: ",") { openSettings() }
-            Spacer()
-            QuietButton(title: "Open") { WindowPresenter.shared.show(intro: false) }
-            QuietButton(title: "Quit") { NSApp.terminate(nil) }
+        VStack(alignment: .leading, spacing: 4) {
+            if case .available(let version) = update.phase {
+                HStack {
+                    Text("Version \(version) is ready")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    QuietButton(title: "Update") { Task { await update.install() } }
+                }
+            } else if case .downloading = update.phase {
+                Text("Installing update…")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+            } else if case .failed(let message) = update.phase {
+                Text(message)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: 4) {
+                QuietButton(title: "Settings…", shortcut: ",") { openSettings() }
+                Spacer()
+                QuietButton(title: "Open") { WindowPresenter.shared.show(intro: false) }
+                QuietButton(title: "Quit") { NSApp.terminate(nil) }
+            }
         }
         .padding(.top, 6)
     }

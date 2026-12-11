@@ -49,10 +49,12 @@ struct MenuBarLabel: View {
 
 struct SettingsView: View {
     @Environment(StatusModel.self) private var model
+    @Environment(AppUpdate.self) private var update
     @AppStorage(Pref.display) private var displayRaw = MenuBarDisplay.network.rawValue
     @AppStorage(Pref.refresh) private var refreshSeconds = 1
     @AppStorage(Pref.dock) private var showDock = false
     @AppStorage(Pref.localLinks) private var includeLocalLinks = false
+    @AppStorage(Pref.autoUpdate) private var autoUpdate = true
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var launchNote: String?
 
@@ -66,7 +68,7 @@ struct SettingsView: View {
                 }
                 .pickerStyle(.radioGroup)
             }
-            Section("Updates") {
+            Section("Refresh") {
                 Picker("Refresh", selection: $refreshSeconds) {
                     Text("Every second").tag(1)
                     Text("Every 2 seconds").tag(2)
@@ -77,6 +79,25 @@ struct SettingsView: View {
                     model.restartTimer()
                 }
                 Text("Disk space refreshes about every 30 seconds, off the menu bar thread. Use 5 seconds if a network disk is mounted.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            Section("Software update") {
+                Toggle("Install updates automatically", isOn: $autoUpdate)
+                Text(update.settingsNote)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                HStack {
+                    Button("Check now") {
+                        Task { await update.check(installIfAutomatic: false) }
+                    }
+                    if update.canInstall {
+                        Button("Install update") {
+                            Task { await update.install() }
+                        }
+                    }
+                }
+                Text("Downloads the latest GitHub release, checks the Developer ID signature, then replaces this copy.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -105,7 +126,7 @@ struct SettingsView: View {
             }
             Section {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Fathom reads counters macOS already keeps on this Mac. It does not collect, store, or send them anywhere.")
+                    Text("Fathom reads counters macOS already keeps on this Mac. It does not collect or store them. The only network request is a version check against this project's GitHub releases.")
                     Text("This copy is not sandboxed, so it can keep reading those system counters directly. That also means it cannot be submitted to the Mac App Store.")
                 }
                 .font(.callout)

@@ -10,7 +10,7 @@ SHA-256: `0da49669b36f3c8fca1c7a2099d6421c4fc24bb6575b2ae1bed4c94d2d5a147f`
 
 ## What it shows
 
-Download and upload are Wi-Fi and Ethernet. VPN is listed separately so the same packets are not counted twice. CPU, memory, and network refresh on the interval you pick. Disk space refreshes about every 30 seconds on a background queue. Menu bar numbers stay a fixed width, so they do not shift when a value gains a digit.
+Download and upload are Wi-Fi and Ethernet. VPN is listed separately so the same packets are not counted twice. CPU, memory, and network refresh on the interval you pick. Disk space refreshes about every 30 seconds on a background queue. Menu bar numbers stay a fixed width. From 1.3 on, Fathom checks GitHub for a newer notarized release and can replace itself. The first install of 1.3 is still this zip.
 
 ## Build from source
 
