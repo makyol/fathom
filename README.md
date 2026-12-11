@@ -2,11 +2,11 @@
 
 Menu bar monitor for CPU, memory, storage, and network. Apple silicon, macOS 14 or later.
 
-**[Download Fathom 1.2](https://github.com/makyol/fathom/releases/download/v1.2.0/Fathom-1.2.zip)** · [Releases](https://github.com/makyol/fathom/releases/latest)
+**[Download Fathom 1.3](https://github.com/makyol/fathom/releases/download/v1.3.0/Fathom-1.3.zip)** · [Releases](https://github.com/makyol/fathom/releases/latest)
 
 Unzip, move Fathom to Applications, and open it. The gauge sits next to the clock. That zip is signed with a Developer ID and notarized by Apple.
 
-SHA-256: `0da49669b36f3c8fca1c7a2099d6421c4fc24bb6575b2ae1bed4c94d2d5a147f`
+SHA-256: `2887a51aabccf51ed5975b3eb07e236ac308c4b9456e4348de1d91e020e3cc6f`
 
 ## What it shows
 
