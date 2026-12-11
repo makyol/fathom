@@ -76,6 +76,9 @@ struct SettingsView: View {
                 .onChange(of: refreshSeconds) { _, _ in
                     model.restartTimer()
                 }
+                Text("Disk space refreshes about every 30 seconds, off the menu bar thread. Use 5 seconds if a network disk is mounted.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
             Section("General") {
                 Toggle("Open at login", isOn: $launchAtLogin)

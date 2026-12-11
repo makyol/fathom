@@ -60,7 +60,10 @@ final class StatusModel {
     private var previousSampleAt: Date?
     private var names: [String: String] = [:]
     private var nameRefreshAt = Date.distantPast
+    private var lastVolumeSample = Date.distantPast
+    private var volumeReadInFlight = false
     private let historyLimit = 60
+    private let volumeInterval: TimeInterval = 30
 
     private init() {
         UserDefaults.standard.register(defaults: [
@@ -116,8 +119,30 @@ final class StatusModel {
     func sample() {
         sampleCPU()
         sampleMemory()
-        volumes = Metrics.volumes()
+        sampleVolumesIfDue()
         sampleNetwork()
+    }
+
+    /// Disk inventory can block on a sleeping or network volume. Read it off the menu-bar thread, and not every tick.
+    private func sampleVolumesIfDue() {
+        let due = volumes.isEmpty || Date().timeIntervalSince(lastVolumeSample) >= volumeInterval
+        guard due, !volumeReadInFlight else { return }
+        if volumes.isEmpty {
+            volumes = Metrics.volumes()
+            lastVolumeSample = Date()
+            return
+        }
+        volumeReadInFlight = true
+        Task.detached { [weak self] in
+            let next = Metrics.volumes()
+            let model = self
+            await MainActor.run {
+                guard let model else { return }
+                model.volumes = next
+                model.lastVolumeSample = Date()
+                model.volumeReadInFlight = false
+            }
+        }
     }
 
     func debugLine() -> String {

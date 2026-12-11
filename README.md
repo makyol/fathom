@@ -1,20 +1,26 @@
 # Fathom
 
-Menu bar monitor for CPU, memory, storage, and network on macOS 14 or later. Apple silicon only.
+Menu bar monitor for CPU, memory, storage, and network. Apple silicon, macOS 14 or later.
 
-The network headline reads the 64-bit interface counters. Download and upload are Wi-Fi and Ethernet. VPN is listed separately so the same packets are not counted twice.
+**[Download the latest build](https://github.com/makyol/fathom/releases/latest)**
 
-## Build
+Unzip, move Fathom to Applications, and open it. The gauge sits next to the clock. The zip is signed with a Developer ID and notarized by Apple.
 
-Command Line Tools are enough for a local build. Xcode is only needed to archive a Mac App Store version.
+## What it shows
+
+Download and upload are Wi-Fi and Ethernet. VPN is listed separately so the same packets are not counted twice. CPU, memory, and network refresh on the interval you pick (1, 2, or 5 seconds). Disk space refreshes about every 30 seconds on a background queue, so a network disk is not queried every tick.
+
+## Build from source
+
+Use this if you want to read the code before you run it. Command Line Tools are enough. Xcode is only needed to archive a Mac App Store version.
 
 ```sh
 zsh scripts/build.sh
 open dist/Fathom.app
 ```
 
-`scripts/release.sh` signs with Developer ID, notarizes, and zips a direct-distribution build. It expects a keychain profile named `fathom-notary`. Certificates and the private key stay in `signing/`, which is not part of this repository.
+`scripts/release.sh` signs and notarizes a direct-distribution zip. Certificates and the private key stay out of this repository.
 
 ## Mac App Store
 
-The store build is separate. It needs the App Sandbox (`Fathom.entitlements`), an Apple Distribution certificate, and an archive from Xcode. The direct build stays unsandboxed.
+The store build is separate. It needs the App Sandbox (`Fathom.entitlements`), an Apple Distribution certificate, and an archive from Xcode. The download above stays unsandboxed.

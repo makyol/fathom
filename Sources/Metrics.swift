@@ -95,6 +95,11 @@ enum InterfaceKind {
 }
 
 enum Metrics {
+    private static var ifdataMIB: [Int32] = []
+    private static var ifdataMIBCount = 0
+    private static var knownInterfaces: [(name: String, index: Int32)] = []
+    private static var knownInterfacesAt = Date.distantPast
+    private static let dynamicStore = SCDynamicStoreCreate(nil, "Fathom" as CFString, nil, nil)
     static func cpuTicks() -> CPUTicks? {
         var info = host_cpu_load_info()
         var count = mach_msg_type_number_t(MemoryLayout<host_cpu_load_info_data_t>.stride / MemoryLayout<integer_t>.stride)
@@ -204,41 +209,58 @@ enum Metrics {
         return linkCounters()
     }
 
-    /// macOS 26 keeps the live octet counters in `net.link.generic.ifdata.<index>.5`.
-    /// Layout, checked against a real download: packets in, bytes in, packets out, bytes out.
+    /// Live octet counters. Names come from `getifaddrs`; only those interfaces are queried.
+    /// Scanning indexes 1...128 every second woke unused slots and cost two sysctls each.
     private static func supplementalCounters() -> [String: InterfaceCounters]? {
-        var base = [Int32](repeating: 0, count: 8)
-        var baseCount = base.count
-        guard sysctlnametomib("net.link.generic.ifdata", &base, &baseCount) == 0 else { return nil }
+        guard loadIfdataMIB() else { return nil }
+        refreshKnownInterfacesIfNeeded()
+        guard !knownInterfaces.isEmpty else { return nil }
 
         var counters: [String: InterfaceCounters] = [:]
-        for index in 1...128 {
-            guard let name = interfaceName(base: base, baseCount: baseCount, index: Int32(index)) else { continue }
-            var mib = base
-            mib[baseCount] = Int32(index)
-            mib[baseCount + 1] = 5
+        for item in knownInterfaces {
+            var mib = ifdataMIB
+            mib[ifdataMIBCount] = item.index
+            mib[ifdataMIBCount + 1] = 5
             var bytes = [UInt64](repeating: 0, count: 4)
             var length = MemoryLayout<UInt64>.size * bytes.count
             let result = bytes.withUnsafeMutableBytes { raw in
-                sysctl(&mib, UInt32(baseCount + 2), raw.baseAddress, &length, nil, 0)
+                sysctl(&mib, UInt32(ifdataMIBCount + 2), raw.baseAddress, &length, nil, 0)
             }
             guard result == 0, length >= MemoryLayout<UInt64>.size * 4 else { continue }
-            counters[name] = InterfaceCounters(received: bytes[1], sent: bytes[3])
+            counters[item.name] = InterfaceCounters(received: bytes[1], sent: bytes[3])
         }
-        return counters
+        return counters.isEmpty ? nil : counters
     }
 
-    private static func interfaceName(base: [Int32], baseCount: Int, index: Int32) -> String? {
-        var mib = base
-        mib[baseCount] = index
-        mib[baseCount + 1] = 1
-        var buffer = [UInt8](repeating: 0, count: 180)
-        var length = buffer.count
-        let result = buffer.withUnsafeMutableBytes { raw in
-            sysctl(&mib, UInt32(baseCount + 2), raw.baseAddress, &length, nil, 0)
+    private static func loadIfdataMIB() -> Bool {
+        if ifdataMIBCount > 0 { return true }
+        var base = [Int32](repeating: 0, count: 8)
+        var count = base.count
+        guard sysctlnametomib("net.link.generic.ifdata", &base, &count) == 0 else { return false }
+        ifdataMIB = base
+        ifdataMIBCount = count
+        return true
+    }
+
+    private static func refreshKnownInterfacesIfNeeded() {
+        if !knownInterfaces.isEmpty, Date().timeIntervalSince(knownInterfacesAt) < 10 { return }
+        var head: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&head) == 0, let first = head else { return }
+        defer { freeifaddrs(head) }
+        var found: [(String, Int32)] = []
+        var seen = Set<String>()
+        var cursor: UnsafeMutablePointer<ifaddrs>? = first
+        while let current = cursor {
+            let node = current.pointee
+            cursor = node.ifa_next
+            let name = String(cString: node.ifa_name)
+            guard seen.insert(name).inserted, kind(of: name) != nil else { continue }
+            let index = name.withCString { if_nametoindex($0) }
+            guard index > 0 else { continue }
+            found.append((name, Int32(index)))
         }
-        guard result == 0, let end = buffer.firstIndex(of: 0), end > 0 else { return nil }
-        return String(decoding: buffer[..<end], as: UTF8.self)
+        knownInterfaces = found
+        knownInterfacesAt = Date()
     }
 
     private static func linkCounters() -> [String: InterfaceCounters]? {
@@ -272,7 +294,7 @@ enum Metrics {
     }
 
     static func primaryInterface() -> String? {
-        guard let store = SCDynamicStoreCreate(nil, "Fathom" as CFString, nil, nil),
+        guard let store = dynamicStore,
               let ipv4 = SCDynamicStoreCopyValue(store, "State:/Network/Global/IPv4" as CFString) as? [String: Any],
               let name = ipv4["PrimaryInterface"] as? String else { return nil }
         return name
