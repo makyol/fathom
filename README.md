@@ -2,13 +2,15 @@
 
 Menu bar monitor for CPU, memory, storage, and network. Apple silicon, macOS 14 or later.
 
-**[Download the latest build](https://github.com/makyol/fathom/releases/latest)**
+**[Download Fathom 1.1](https://github.com/makyol/fathom/releases/download/v1.1.0/Fathom-1.1.zip)** · [Releases](https://github.com/makyol/fathom/releases/latest)
 
-Unzip, move Fathom to Applications, and open it. The gauge sits next to the clock. The zip is signed with a Developer ID and notarized by Apple.
+Unzip, move Fathom to Applications, and open it. The gauge sits next to the clock. That zip is signed with a Developer ID and notarized by Apple.
+
+SHA-256: `db14e06b843bf6abeca0625424a4baa2a473c3d138601472b391f6abfd5962b6`
 
 ## What it shows
 
-Download and upload are Wi-Fi and Ethernet. VPN is listed separately so the same packets are not counted twice. CPU, memory, and network refresh on the interval you pick (1, 2, or 5 seconds). Disk space refreshes about every 30 seconds on a background queue, so a network disk is not queried every tick.
+Download and upload are Wi-Fi and Ethernet. VPN is listed separately so the same packets are not counted twice. The 1.1 download reads disk on the same timer as the other counters. Current source reads disk on a background queue about every 30 seconds, so a network disk is not queried every tick. That change is not in the 1.1 zip yet.
 
 ## Build from source
 
