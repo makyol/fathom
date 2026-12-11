@@ -15,7 +15,7 @@ struct MenuBarLabel: View {
             Image(nsImage: MenuBarIcon.image)
             if display != .icon, model.networkReady || model.cpuUsage != nil {
                 Text(labelText)
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.system(size: 12, weight: .medium, design: .monospaced))
                     .monospacedDigit()
             }
         }
@@ -27,12 +27,12 @@ struct MenuBarLabel: View {
         case .icon:
             return ""
         case .cpu:
-            return model.cpuUsage.map(Format.percent) ?? "—"
+            return model.cpuUsage.map(Format.percentMenu) ?? "  —%"
         case .network:
             guard model.networkReady else { return "" }
             return "↓\(Format.rateCompact(model.downRate)) ↑\(Format.rateCompact(model.upRate))"
         case .compact:
-            let cpu = model.cpuUsage.map(Format.percent) ?? "—"
+            let cpu = model.cpuUsage.map(Format.percentMenu) ?? "  —%"
             guard model.networkReady else { return cpu }
             return "\(cpu) ↓\(Format.rateCompact(model.downRate))"
         }
